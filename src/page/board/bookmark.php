@@ -3,6 +3,7 @@
 defined('YARONET') or die;
 
 Glay\using('yN\\Entity\\Board\\Bookmark', './entity/board/bookmark.php');
+Glay\using('yN\\Entity\\Board\\Permission', './entity/board/permission.php');
 Glay\using('yN\\Entity\\Board\\Topic', './entity/board/topic.php');
 
 function _bookmark_watch($sql, $display, $user, $topic_id, $watch)
@@ -15,6 +16,10 @@ function _bookmark_watch($sql, $display, $user, $topic_id, $watch)
 
     if ($topic === null) {
         return Glay\Network\HTTP::code(404);
+    }
+
+    if ($watch && !$topic->allow_view(yN\Entity\Board\Permission::check_by_topic($sql, $user, $topic->section, $topic))) {
+        return Glay\Network\HTTP::code(403);
     }
 
     yN\Entity\Board\Bookmark::set_watch($sql, $user->id, $topic->id, $topic->posts, false, $watch);
@@ -85,6 +90,10 @@ function bookmark_mark($request, $logger, $sql, $display, $input, $user)
 
     if ($topic === null) {
         return Glay\Network\HTTP::code(404);
+    }
+
+    if (!$topic->allow_view(yN\Entity\Board\Permission::check_by_topic($sql, $user, $topic->section, $topic))) {
+        return Glay\Network\HTTP::code(403);
     }
 
     $position = (int)$request->get_or_fail('position');
